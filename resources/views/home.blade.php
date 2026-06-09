@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="recaptcha-site-key" content="{{ config('services.recaptcha.site_key') }}">
     <title>Rikkei Digital - Đối tác chính thức của monday.com tại Việt Nam</title>
     <link rel="stylesheet" href="{{ asset('css/swiper-bundle.min.css') }}" />
     <script src="{{ asset('js/swiper-bundle.min.js') }}"></script>
@@ -2499,6 +2500,19 @@
         </footer>
       </div>
     </div>
+
+    {{-- Google reCAPTCHA v3 - load with callback --}}
+    <script>
+      // Biến global để track khi reCAPTCHA sẵn sàng
+      window.recaptchaReady = false;
+      window.recaptchaSiteKey = '{{ config('services.recaptcha.site_key') }}';
+
+      function onRecaptchaLoad() {
+        window.recaptchaReady = true;
+        console.log('reCAPTCHA loaded and ready');
+      }
+    </script>
+    <script src="https://www.google.com/recaptcha/api.js?render={{ config('services.recaptcha.site_key') }}&onload=onRecaptchaLoad" async defer></script>
 
     <script src="{{ asset('js/custom.js') }}"></script>
 

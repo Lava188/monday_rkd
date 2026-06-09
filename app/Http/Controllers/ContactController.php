@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreContactRequest;
 use App\Models\Contact;
+use App\Services\RecaptchaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -13,9 +14,31 @@ class ContactController extends Controller
     /**
      * Store a new contact form submission.
      */
-    public function store(StoreContactRequest $request): JsonResponse
+    public function store(StoreContactRequest $request, RecaptchaService $recaptcha): JsonResponse
     {
         try {
+            // Verify reCAPTCHA (tạm thời optional nếu không có token)
+            $recaptchaToken = $request->input('recaptcha_token');
+            if ($recaptchaToken) {
+                $verification = $recaptcha->verify($recaptchaToken);
+
+                if (!$verification['success'] || !$recaptcha->isScoreValid($verification['score'], 0.5)) {
+                    Log::warning('reCAPTCHA verification failed', [
+                        'success' => $verification['success'],
+                        'score' => $verification['score'],
+                        'error' => $verification['error'],
+                    ]);
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Xác thực Captcha thất bại. Vui lòng thử lại.',
+                    ], 422);
+                }
+            } else {
+                Log::info('No reCAPTCHA token provided, skipping verification');
+            }
+
+            // Create contact
             $contact = Contact::create([
                 'full_name' => $request->input('fullName'),
                 'phone' => $request->input('phone'),

@@ -240,13 +240,16 @@
   });
 
   /* ---------- 9. FORM SUBMIT ---------- */
-  const form = document.querySelector("[data-contact-form]");
-  if (form) {
-    form.addEventListener("submit", (e) => {
+  const forms = document.querySelectorAll("[data-contact-form]");
+  forms.forEach((form) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
+      // Lấy submit button từ event.target
+      const submitBtn = e.target.querySelector("button[type='submit']") || e.submitter;
+
       // validate cơ bản các trường bắt buộc
-      const required = form.querySelectorAll("[required]");
+      const required = e.target.querySelectorAll("[required]");
       let valid = true;
       required.forEach((field) => {
         field.classList.toggle("is-invalid", !field.value.trim());
@@ -254,14 +257,34 @@
       });
 
       if (!valid) {
-        const firstInvalid = form.querySelector(".is-invalid");
+        const firstInvalid = e.target.querySelector(".is-invalid");
         if (firstInvalid) firstInvalid.focus();
         return;
       }
 
+      // Lấy reCAPTCHA token nếu có grecaptcha
+      if (window.recaptchaReady && typeof grecaptcha !== 'undefined' && grecaptcha.execute) {
+        try {
+          const recaptchaSiteKey = window.recaptchaSiteKey || document.querySelector('meta[name="recaptcha-site-key"]')?.content;
+          if (recaptchaSiteKey) {
+            const token = await grecaptcha.execute(recaptchaSiteKey, {action: 'submit'});
+            // Thêm token vào form
+            let tokenInput = e.target.querySelector('input[name="recaptcha_token"]');
+            if (!tokenInput) {
+              tokenInput = document.createElement('input');
+              tokenInput.type = 'hidden';
+              tokenInput.name = 'recaptcha_token';
+              e.target.appendChild(tokenInput);
+            }
+            tokenInput.value = token;
+          }
+        } catch (error) {
+          // Silent error for reCAPTCHA
+        }
+      }
+
       // Gửi form đến endpoint Laravel
-      const formData = new FormData(form);
-      const submitBtn = form.querySelector(".contact-form__submit");
+      const formData = new FormData(e.target);
 
       // Disable button và hiển thị loading
       if (submitBtn) {
@@ -269,7 +292,7 @@
         submitBtn.textContent = "Đang gửi...";
       }
 
-      fetch(form.action || '/contact', {
+      fetch(e.target.action || '/contact', {
         method: 'POST',
         body: formData,
         headers: {
@@ -281,12 +304,12 @@
         if (data.success) {
           // Hiển thị thông báo thành công
           if (submitBtn) {
-            const original = submitBtn.textContent;
+            const original = "Gửi yêu cầu tư vấn";
             submitBtn.textContent = "✓ " + data.message;
             setTimeout(() => {
               submitBtn.textContent = original;
               submitBtn.disabled = false;
-              form.reset();
+              e.target.reset();
               closeModal();
             }, 3000);
           }
@@ -301,8 +324,7 @@
           }
         }
       })
-      .catch(error => {
-        console.error('Error:', error);
+      .catch(() => {
         if (submitBtn) {
           submitBtn.textContent = "❌ Có lỗi xảy ra. Vui lòng thử lại.";
           setTimeout(() => {
@@ -317,7 +339,7 @@
     form.addEventListener("input", (e) => {
       e.target.classList.remove("is-invalid");
     });
-  }
+  });
 })();
 
 // Swiper initialization

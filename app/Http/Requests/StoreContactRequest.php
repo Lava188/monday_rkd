@@ -29,6 +29,7 @@ class StoreContactRequest extends FormRequest
             'size' => 'nullable|in:1-20,21-50,51-200,201-500,500+',
             'role' => 'nullable|in:ceo,manager,pmo,it,hr,other',
             'message' => 'nullable|string|max:5000',
+            'recaptcha_token' => 'nullable|string',
         ];
     }
 
